@@ -1,4 +1,5 @@
 import("//build/config/locales.gni")
+import("//build/config/sanitizers/sanitizers.gni")
 import("//build/config/ui.gni")
 import("//build/config/win/manifest.gni")
 import("//components/spellcheck/spellcheck_build_features.gni")
@@ -1983,6 +1984,15 @@ if (is_mac) {
         "obj/third_party/electron_node/deps/uv/libuv.a",
         "-Wl,--no-whole-archive",
       ]
+
+      # Export only what other binaries may use, like Chrome does with
+      # //build/linux/chrome.map (and under the same conditions).
+      if (!is_component_build && !using_sanitizer) {
+        version_script = "build/linux/electron.map"
+        inputs = [ version_script ]
+        ldflags += [ "-Wl,--version-script=" +
+                     rebase_path(version_script, root_build_dir) ]
+      }
 
       if (!is_component_build && is_component_ffmpeg) {
         configs += [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
